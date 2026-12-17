@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+  <head>
+    <meta charset="utf-8" />
+    <link rel="stylesheet" href="../styles/popup.css" />
+  </head>
+  <body>
+    <main>
+      <h1>CareerPilot AI</h1>
+      <p id="status">Not connected</p>
+      <button id="connect" type="button">Connect</button>
+      <button id="disconnect" type="button" hidden>Disconnect</button>
+      <button id="detect" type="button">Detect supported fields</button>
+      <button id="autofill" type="button">Review and autofill</button>
+      <button id="draft" type="button">Create application draft</button>
+      <button id="confirm" type="button">Confirm manual submission</button>
+      <button id="answer" type="button">Suggest application answer</button>
+      <pre id="fields">No fields detected.</pre>
+      <a id="dashboard" href="http://localhost:5173/applications" target="_blank">Open CareerPilot dashboard</a>
+    </main>
+    <script src="popup.js" type="module"></script>
+  </body>
+</html>

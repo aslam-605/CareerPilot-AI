@@ -1,0 +1,18 @@
+.coach-page { min-width: 0; }
+.coach-layout { display: grid; grid-template-columns: 1fr 280px; gap: 16px; }
+.coach-panel { padding: 18px; border: 1px solid #e8ebf2; border-radius: 14px; background: #fff; }
+.coach-panel h2 { margin: 0 0 12px; color: #26324a; font-size: 1rem; }
+.coach-metrics { display: grid; grid-template-columns: repeat(3, minmax(0,1fr)); gap: 10px; }
+.coach-metric { display: grid; gap: 3px; padding: 12px; border-radius: 10px; background: #f6f7fb; }
+.coach-metric span { color: #7e899d; font-size: 0.68rem; }
+.coach-metric strong { color: #26324a; font-size: 1.1rem; }
+.coach-chat { display: grid; gap: 10px; }
+.coach-chat textarea { min-height: 110px; }
+.coach-roadmap-item { margin-top: 10px; padding: 12px; border: 1px solid #edf0f5; border-radius: 10px; }
+.coach-roadmap-item h3 { margin: 0 0 5px; font-size: 0.82rem; }
+.coach-roadmap-item p { color: #69758a; font-size: 0.72rem; }
+.coach-tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+.coach-interview-question { padding: 14px; border: 1px solid #edf0f5; border-radius: 10px; }
+.coach-evaluation { display: grid; gap: 5px; margin-top: 10px; color: #69758a; font-size: 0.78rem; }
+@media (max-width: 991.98px) { .coach-layout { grid-template-columns: 1fr; } }
+@media (max-width: 575.98px) { .coach-metrics { grid-template-columns: 1fr; } }

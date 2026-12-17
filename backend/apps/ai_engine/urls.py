@@ -1,0 +1,111 @@
+from django.urls import path
+
+from .views import (
+    AIHealthView,
+    GenerateProjectDescriptionView,
+    GenerateSummaryView,
+    ImproveGrammarView,
+    ImproveSummaryView,
+    ResumeAIFeatureView,
+    ReviewResumeView,
+    RewriteBulletsView,
+    SuggestSkillsView,
+    CareerCoachOverviewView,
+    CareerGuidanceView,
+    CareerGuidanceHistoryView,
+    InterviewQuestionSetView,
+    StartMockInterviewView,
+    SubmitInterviewAnswerView,
+    CompleteInterviewView,
+    InterviewHistoryView,
+    LearningRoadmapView,
+    LearningProgressView,
+    ApplicationQuestionView,
+    JobDescriptionAnalysisView,
+    TailoringSuggestionListView,
+    AcceptTailoringSuggestionView,
+    RejectTailoringSuggestionView,
+    AcceptAllTailoringSuggestionsView,
+)
+
+
+urlpatterns = [
+    path('health/', AIHealthView.as_view(), name='ai-health'),
+    path(
+        'resume/generate-summary/',
+        GenerateSummaryView.as_view(),
+        name='ai-resume-generate-summary',
+    ),
+    path(
+        'resume/improve-summary/',
+        ImproveSummaryView.as_view(),
+        name='ai-resume-improve-summary',
+    ),
+    path(
+        'resume/rewrite-bullets/',
+        RewriteBulletsView.as_view(),
+        name='ai-resume-rewrite-bullets',
+    ),
+    path(
+        'resume/improve-grammar/',
+        ImproveGrammarView.as_view(),
+        name='ai-resume-improve-grammar',
+    ),
+    path(
+        'resume/generate-project-description/',
+        GenerateProjectDescriptionView.as_view(),
+        name='ai-resume-generate-project-description',
+    ),
+    path(
+        'resume/suggest-skills/',
+        SuggestSkillsView.as_view(),
+        name='ai-resume-suggest-skills',
+    ),
+    path(
+        'resume/review/',
+        ReviewResumeView.as_view(),
+        name='ai-resume-review',
+    ),
+    path('coach/overview/', CareerCoachOverviewView.as_view(), name='ai-coach-overview'),
+    path('coach/guidance/', CareerGuidanceView.as_view(), name='ai-coach-guidance'),
+    path('coach/history/', CareerGuidanceHistoryView.as_view(), name='ai-coach-history'),
+    path('interviews/questions/', InterviewQuestionSetView.as_view(), name='ai-interview-questions'),
+    path('interviews/question-sets/', InterviewQuestionSetView.as_view(), name='ai-interview-question-sets'),
+    path('interviews/question-sets/<int:question_set_id>/start/', StartMockInterviewView.as_view(), name='ai-interview-start'),
+    path('interviews/sessions/<int:session_id>/answer/', SubmitInterviewAnswerView.as_view(), name='ai-interview-answer'),
+    path('interviews/sessions/<int:session_id>/complete/', CompleteInterviewView.as_view(), name='ai-interview-complete'),
+    path('interviews/history/', InterviewHistoryView.as_view(), name='ai-interview-history'),
+    path('roadmaps/', LearningRoadmapView.as_view(), name='ai-learning-roadmaps'),
+    path('roadmaps/<int:roadmap_id>/progress/', LearningProgressView.as_view(), name='ai-learning-progress'),
+    path('application-question/', ApplicationQuestionView.as_view(), name='ai-application-question'),
+    path(
+        'job-descriptions/analyze/',
+        JobDescriptionAnalysisView.as_view(),
+        name='ai-job-description-analyze',
+    ),
+    path(
+        'job-descriptions/',
+        JobDescriptionAnalysisView.as_view(),
+        name='ai-job-description-list',
+    ),
+    path(
+        'resume/<int:resume_id>/tailoring/suggestions/',
+        TailoringSuggestionListView.as_view(),
+        name='ai-tailoring-suggestions',
+    ),
+    path(
+        'resume/<int:resume_id>/tailoring/accept-all/',
+        AcceptAllTailoringSuggestionsView.as_view(),
+        name='ai-tailoring-accept-all',
+    ),
+    path(
+        'tailoring/suggestions/<int:suggestion_id>/accept/',
+        AcceptTailoringSuggestionView.as_view(),
+        name='ai-tailoring-suggestion-accept',
+    ),
+    path(
+        'tailoring/suggestions/<int:suggestion_id>/reject/',
+        RejectTailoringSuggestionView.as_view(),
+        name='ai-tailoring-suggestion-reject',
+    ),
+]

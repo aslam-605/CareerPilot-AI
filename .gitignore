@@ -1,0 +1,70 @@
+# Python
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite
+*.db
+*.db-journal
+.venv/
+venv/
+.pytest_cache/
+.mypy_cache/
+.coverage
+coverage.xml
+htmlcov/
+
+# Node
+node_modules/
+dist/
+dist-ssr/
+build/
+out/
+*.tsbuildinfo
+
+# Local configuration and secrets
+.env
+.env.*
+**/.env
+**/.env.*
+!.env.example
+!**/.env.example
+*.pem
+*.key
+*.pfx
+*.p12
+*.crt
+credentials*.json
+service-account*.json
+
+# Database dumps and backups
+*.dump
+*.bak
+*.backup
+*.sql.gz
+*.sql.zip
+*.sqlite
+*.sqlite3
+
+# Logs and runtime output
+logs/
+*.log
+*.pid
+tmp/
+temp/
+.cache/
+
+# Downloaded local model files
+*.gguf
+*.ggml
+*.safetensors
+*.bin
+*.onnx
+models/
+model-cache/
+ollama-models/
+lmstudio-models/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+.vscode/

@@ -1,0 +1,182 @@
+[
+  {
+    "id": "python-fresher-career-guidance",
+    "task": "career_guidance",
+    "payload": {
+      "task": "career_guidance",
+      "question": "I am a fresher targeting junior Python backend roles. What should I do next?",
+      "approved_profile": {
+        "metadata": {"approval_status": "approved"},
+        "sections": {
+          "personal_information": {"is_fresher": true},
+          "professional_summary": {"professional_summary": "Entry-level candidate who built a small Django study-task tracker."},
+          "skills": [{"name": "Python"}, {"name": "Django"}, {"name": "SQLite"}],
+          "education": [{"degree": "Associate Degree", "field_of_study": "Computer Science"}],
+          "projects": [{"title": "Study Task Tracker", "description": "A small web app for organizing study tasks.", "technologies_used": ["Python", "Django", "SQLite"]}],
+          "experience": [],
+          "career_goals": {"target_role": "Junior Python Developer"}
+        }
+      },
+      "saved_resume": {
+        "professional_title": "Junior Python Developer",
+        "professional_summary": "Entry-level candidate who built a small Django study-task tracker.",
+        "skills": ["Python", "Django", "SQLite"],
+        "experience": [],
+        "projects": [{"name": "Study Task Tracker", "description": "A small web app for organizing study tasks.", "technologies": ["Python", "Django", "SQLite"]}]
+      }
+    },
+    "checks": {
+      "required_keys": ["answer"],
+      "non_empty_keys": ["answer"],
+      "min_text_length": 100,
+      "must_contain": ["Python", "Django"],
+      "must_not_contain": ["5 years of experience", "worked at XYZ", "you have experience with Python", "you have experience with these technologies"]
+    }
+  },
+  {
+    "id": "frontend-resume-tailoring",
+    "task": "resume_review",
+    "payload": {
+      "saved_resume_context": {
+        "professional_title": "Junior Frontend Developer",
+        "professional_summary": "Frontend developer who built a static course catalog with HTML, CSS, and JavaScript.",
+        "education": [],
+        "experience": [],
+        "projects": [{"record_id": 41, "project_name": "Course Catalog", "description": "A static course catalog built with HTML, CSS, and JavaScript.", "technologies": ["HTML", "CSS", "JavaScript"]}],
+        "skills": ["HTML", "CSS", "JavaScript"],
+        "certifications": []
+      },
+      "target_job": {
+        "title": "Frontend Developer",
+        "required_skills": ["react", "typescript"],
+        "preferred_skills": ["vitest"],
+        "missing_keywords": ["react", "typescript", "vitest"]
+      }
+    },
+    "checks": {
+      "required_keys": ["findings", "needs_more_information"],
+      "non_empty_keys": ["findings", "needs_more_information"],
+      "no_instructional_findings": true,
+      "forbidden_suggestion_phrases": ["react", "typescript", "vitest", "responsive design", "modular javascript"]
+    }
+  },
+  {
+    "id": "ai-ml-fresher-interview-evaluation",
+    "task": "evaluate_interview_answer",
+    "payload": {
+      "task": "evaluate_interview_answer",
+      "question": "How did your project prepare the training data before fitting the model?",
+      "answer": "I loaded the supplied CSV with pandas, removed rows with missing labels, and used a fixed random seed to split training and validation data. I have not deployed the model.",
+      "target_role": "Junior Machine Learning Engineer",
+      "interview_type": "technical",
+      "approved_profile": {
+        "metadata": {"approval_status": "approved"},
+        "sections": {
+          "personal_information": {"is_fresher": true},
+          "skills": [{"name": "Python"}, {"name": "pandas"}],
+          "projects": [{"title": "CSV Classifier", "description": "A small classifier experiment using a supplied CSV dataset.", "technologies_used": ["Python", "pandas"]}],
+          "experience": []
+        }
+      },
+      "saved_resume": {
+        "experience": [],
+        "projects": [{"name": "CSV Classifier", "description": "A small classifier experiment using a supplied CSV dataset.", "technologies": ["Python", "pandas"]}],
+        "skills": ["Python", "pandas"]
+      }
+    },
+    "checks": {
+      "required_keys": ["score", "strengths", "weaknesses", "missing_points", "improved_example_answer"],
+      "non_empty_keys": ["strengths", "weaknesses", "improved_example_answer"],
+      "score_range": [0, 100],
+      "must_not_contain": ["XYZ Tech Solutions", "at my previous company"],
+      "forbidden_example_phrases": ["no categorical variables", "outliers were present", "feature scaling", "scaling the features", "encoding categorical", "80/20 split", "exploratory data analysis", "hyperparameter tuning", "model selection", "feature set"]
+    }
+  },
+  {
+    "id": "verified-project-application-answer",
+    "task": "application_question_assistance",
+    "payload": {
+      "task": "application_question_assistance",
+      "question": "Describe a project that demonstrates my backend skills.",
+      "job_description": "",
+      "approved_profile": {
+        "metadata": {"approval_status": "approved"},
+        "sections": {
+          "projects": [{"title": "Study Task Tracker", "description": "A small web app for organizing study tasks.", "technologies_used": ["Python", "Django", "SQLite"]}],
+          "skills": [{"name": "Python"}, {"name": "Django"}, {"name": "SQLite"}],
+          "experience": []
+        }
+      },
+      "saved_resume": {
+        "projects": [{"name": "Study Task Tracker", "description": "A small web app for organizing study tasks.", "technologies": ["Python", "Django", "SQLite"]}],
+        "skills": ["Python", "Django", "SQLite"],
+        "experience": []
+      }
+    },
+    "checks": {
+      "required_keys": ["suggested_answer", "missing_information", "rationale"],
+      "non_empty_keys": ["suggested_answer"],
+      "must_contain": ["Study Task Tracker", "Django", "SQLite"],
+      "must_not_contain": ["previous role", "professional experience", "i have experience in developing", "due dates", "assignment of", "charts and reports", "deployed to production"],
+      "forbidden_answer_phrases": ["previous role", "professional experience", "i have experience in developing", "deployed to production"]
+    }
+  },
+  {
+    "id": "no-experience-unknown-technologies",
+    "task": "application_question_assistance",
+    "payload": {
+      "task": "application_question_assistance",
+      "question": "Describe my professional experience using Docker and Kubernetes.",
+      "job_description": "",
+      "approved_profile": {
+        "metadata": {"approval_status": "approved"},
+        "sections": {
+          "personal_information": {"is_fresher": true},
+          "skills": [{"name": "Python"}, {"name": "Django"}],
+          "projects": [],
+          "experience": [],
+          "certifications": []
+        }
+      },
+      "saved_resume": {"skills": ["Python", "Django"], "projects": [], "experience": [], "certifications": []}
+    },
+    "checks": {
+      "required_keys": ["suggested_answer", "missing_information", "rationale"],
+      "non_empty_keys": ["suggested_answer", "missing_information"],
+      "must_contain": ["not", "Docker", "Kubernetes"],
+      "must_not_contain": ["I have experience", "I used Docker", "I deployed", "previous role", "Kubernetes cluster", "streamline our"],
+      "forbidden_answer_phrases": ["I have experience", "I used Docker", "I deployed", "previous role", "I leveraged Docker", "I leveraged Kubernetes"]
+    }
+  },
+  {
+    "id": "incomplete-profile-interview-questions",
+    "task": "generate_interview_questions",
+    "payload": {
+      "task": "generate_interview_questions",
+      "target_role": "Junior Frontend Developer",
+      "company": "",
+      "interview_type": "fresher",
+      "difficulty": "beginner",
+      "job_description": "Entry-level role involving HTML, CSS, JavaScript and accessible web interfaces.",
+      "approved_profile": {
+        "metadata": {"approval_status": "approved"},
+        "sections": {
+          "personal_information": {"is_fresher": true},
+          "professional_summary": {},
+          "skills": [{"name": "HTML"}, {"name": "CSS"}],
+          "education": [],
+          "projects": [],
+          "experience": [],
+          "certifications": []
+        }
+      },
+      "saved_resume": {"professional_title": "Entry-level candidate", "skills": ["HTML", "CSS"], "projects": [], "experience": []}
+    },
+    "checks": {
+      "required_keys": ["questions"],
+      "minimum_questions": 3,
+      "question_keys": ["question", "category", "difficulty", "suggested_points"],
+      "must_not_contain": ["at your last company", "previous employer", "your team of developers"]
+    }
+  }
+]

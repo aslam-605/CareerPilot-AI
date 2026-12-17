@@ -1,0 +1,7 @@
+body { width: 330px; margin: 0; font-family: Arial, sans-serif; color: #26324a; }
+main { padding: 14px; }
+h1 { margin: 0 0 8px; font-size: 18px; }
+button { width: 100%; margin-top: 7px; padding: 8px; border: 1px solid #5263c5; border-radius: 7px; background: #5263c5; color: #fff; }
+button[hidden] { display: none; }
+pre { max-height: 180px; overflow: auto; padding: 8px; background: #f6f7fa; white-space: pre-wrap; }
+a { display: block; margin-top: 10px; color: #5263c5; }

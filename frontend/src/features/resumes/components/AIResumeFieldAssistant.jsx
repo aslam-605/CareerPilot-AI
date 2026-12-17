@@ -4,6 +4,7 @@ import {
   getResumeAssistantErrorMessage,
   requestResumeAI,
 } from '../services/aiResumeAssistant.js'
+import { isDemoAIResponse } from '../../../services/aiMode.js'
 
 const modeLabels = {
   'generate-summary': 'Generate with AI',
@@ -47,6 +48,7 @@ function AIResumeFieldAssistant({
   const [editedText, setEditedText] = useState('')
   const [functionality, setFunctionality] = useState('')
   const options = suggestion ? choicesFor(mode, suggestion) : []
+  const demoResponse = isDemoAIResponse(suggestion)
   const suggestionIsStale =
     Boolean(suggestion) && !applied && generationSource !== sourceText
   const fieldKey = `${mode}-${target.record_id ?? 'summary'}`
@@ -79,7 +81,13 @@ function AIResumeFieldAssistant({
   }
 
   function applySuggestion() {
-    if (!suggestion || applied || suggestionIsStale || !editedText.trim()) return
+    if (
+      !suggestion ||
+      demoResponse ||
+      applied ||
+      suggestionIsStale ||
+      !editedText.trim()
+    ) return
     onApply(editedText)
     setApplied(true)
   }
@@ -93,8 +101,8 @@ function AIResumeFieldAssistant({
   return (
     <div className="mt-3">
       <p className="small text-muted mb-2">
-        Generating sends this text and, when available, relevant approved profile context to the
-        configured local or cloud provider. Verify every claim before saving.
+        The active server mode handles requests. Review all suggestions; only your explicit
+        approval can add wording to the resume draft.
       </p>
       <button
         className="btn btn-outline-primary btn-sm"
@@ -142,9 +150,19 @@ function AIResumeFieldAssistant({
       {suggestion && (
         <div className="border rounded p-3 mt-3" aria-label="AI suggestion review">
           <h4 className="h6">Review suggestion</h4>
+          {demoResponse && (
+            <div className="alert alert-warning py-2" role="note">
+              <strong>Demo sample.</strong> This fictional example is not based on your resume
+              and cannot be applied or saved.
+            </div>
+          )}
           <dl className="mb-2">
             <dt className="small">Current text</dt>
-            <dd className="text-break">{sourceText || 'No existing text'}</dd>
+            <dd className="text-break">
+              {demoResponse
+                ? 'Your resume text was not used.'
+                : sourceText || 'No existing text'}
+            </dd>
           </dl>
           {options.length > 1 && (
             <label className="form-label small" htmlFor={`ai-option-${fieldKey}`}>
@@ -171,7 +189,7 @@ function AIResumeFieldAssistant({
           </label>
           <textarea
             className="form-control"
-            disabled={loading || applied}
+            disabled={loading || applied || demoResponse}
             id={`ai-edit-${fieldKey}`}
             maxLength={5000}
             onChange={(event) => setEditedText(event.target.value)}
@@ -194,7 +212,15 @@ function AIResumeFieldAssistant({
               This field changed after generation. Generate a new suggestion before applying it.
             </p>
           )}
-          {applied ? (
+          {demoResponse ? (
+            <button
+              className="btn btn-outline-secondary btn-sm"
+              onClick={rejectSuggestion}
+              type="button"
+            >
+              Dismiss sample
+            </button>
+          ) : applied ? (
             <p className="text-success mb-0" role="status">
               Added to the editor draft. Save the field to persist it.
             </p>

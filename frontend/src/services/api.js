@@ -8,14 +8,14 @@ import {
   storeAuthTokens,
 } from './authStorage.js'
 
-const baseURL = import.meta.env.VITE_API_BASE_URL
+const baseURL = import.meta.env.VITE_API_BASE_URL?.trim()
 
-if (!baseURL) {
-  throw new Error('VITE_API_BASE_URL must be set in frontend/.env.')
-}
+export const isApiConfigured = Boolean(baseURL)
+export const BACKEND_NOT_CONNECTED_MESSAGE =
+  'Backend not connected yet. API features will be available after the backend is deployed.'
 
 const api = axios.create({
-  baseURL,
+  baseURL: baseURL || undefined,
   timeout: 5000,
   headers: {
     Accept: 'application/json',
@@ -56,6 +56,12 @@ export function refreshAuthTokens() {
 }
 
 api.interceptors.request.use((config) => {
+  if (!baseURL) {
+    const error = new Error(BACKEND_NOT_CONNECTED_MESSAGE)
+    error.code = 'ERR_BACKEND_NOT_CONFIGURED'
+    return Promise.reject(error)
+  }
+
   if (!config.skipAuth) {
     const accessToken = getAccessToken()
     if (accessToken) {
@@ -69,6 +75,15 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   async (error) => {
+    if (
+      !error.response &&
+      error.code !== 'ERR_CANCELED' &&
+      error.code !== 'ERR_BACKEND_NOT_CONFIGURED'
+    ) {
+      error.message =
+        'Could not connect to the CareerPilot API. The backend may be unavailable; try again later.'
+    }
+
     const request = error.config
     const authEndpoint = /\/auth\/(login|register|refresh|logout)\//.test(
       request?.url ?? '',

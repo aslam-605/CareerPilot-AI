@@ -12,6 +12,7 @@ venv/
 .coverage
 coverage.xml
 htmlcov/
+backend/staticfiles/
 
 # Node
 node_modules/
@@ -22,6 +23,8 @@ out/
 *.tsbuildinfo
 
 # Local configuration and secrets
+/COPILOT-INSTRUCTIONS.md
+/package-lock.json
 .env
 .env.*
 **/.env

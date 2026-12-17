@@ -103,4 +103,47 @@ describe('AI resume insights panel', () => {
     expect(await screen.findByText('Suggestion accepted.')).toBeTruthy()
     expect(screen.getByText(/update the corresponding section manually/)).toBeTruthy()
   })
+
+  it('labels demo findings and never offers to apply them', async () => {
+    getAIProviderHealth.mockResolvedValueOnce({
+      configured: true,
+      status: 'demo',
+      provider: 'demo',
+      mode: 'demo',
+      response_type: 'sample',
+    })
+    requestResumeAI.mockResolvedValueOnce({
+      findings: [
+        {
+          section: 'professional_summary',
+          field_name: 'professional_summary',
+          record_id: null,
+          priority: 'medium',
+          issue: 'Fictional sample finding.',
+          original_text: 'Fictional sample text.',
+          suggestion: 'Fictional sample suggestion.',
+          rationale: 'Sample only.',
+          needs_more_information: [],
+        },
+      ],
+      needs_more_information: [],
+      mode: 'demo',
+      response_type: 'sample',
+    })
+    const onApplyFinding = vi.fn()
+    render(
+      <AIResumeInsightsPanel
+        disabled={false}
+        onApplyFinding={onApplyFinding}
+        resumeId="12"
+      />,
+    )
+
+    expect(await screen.findByText(/Demo mode · Static sample responses only/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: 'Review saved resume' }))
+
+    expect(await screen.findByText(/cannot be applied to your resume/i)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Accept & save' })).toBeNull()
+    expect(onApplyFinding).not.toHaveBeenCalled()
+  })
 })

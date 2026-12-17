@@ -9,6 +9,7 @@ import LandingPage from './pages/LandingPage.jsx'
 import ModulePlaceholderPage from './pages/ModulePlaceholderPage.jsx'
 import NotFoundPage from './pages/NotFoundPage.jsx'
 import ProtectedRoute from './components/ProtectedRoute.jsx'
+import ApiConnectionTest from './components/ApiConnectionTest.jsx'
 
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage.jsx'))
 const AIMemoryPage = lazy(
@@ -34,12 +35,16 @@ const CareerCoachPage = lazy(
 
 function App() {
   return (
-    <Routes>
-      <Route path="/" element={<LandingPage />} />
-      <Route path="/login" element={<AuthPage mode="login" />} />
-      <Route path="/register" element={<AuthPage mode="register" />} />
-      <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout />}>
+    <>
+      <div className="container pt-3">
+        <ApiConnectionTest />
+      </div>
+      <Routes>
+        <Route path="/" element={<LandingPage />} />
+        <Route path="/login" element={<AuthPage mode="login" />} />
+        <Route path="/register" element={<AuthPage mode="register" />} />
+        <Route element={<ProtectedRoute />}>
+          <Route element={<AppLayout />}>
           <Route path="dashboard" element={<DashboardPage />} />
           <Route
             path="ai-memory"
@@ -171,10 +176,11 @@ function App() {
               />
             }
           />
+          </Route>
         </Route>
-      </Route>
-      <Route path="*" element={<NotFoundPage />} />
-    </Routes>
+        <Route path="*" element={<NotFoundPage />} />
+      </Routes>
+    </>
   )
 }
 

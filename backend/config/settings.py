@@ -19,7 +19,8 @@ from dotenv import load_dotenv
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
 PROJECT_ROOT = BASE_DIR.parent
-load_dotenv(PROJECT_ROOT / '.env')
+if os.environ.get('DJANGO_SETTINGS_MODULE') != 'config.production_settings':
+    load_dotenv(PROJECT_ROOT / '.env')
 
 
 # Quick-start development settings - unsuitable for production
@@ -140,6 +141,11 @@ DATABASES = {
 }
 
 AI_PROVIDER = os.environ.get('AI_PROVIDER', 'lmstudio').strip().lower()
+AI_DEMO_MODE = os.environ.get('AI_DEMO_MODE', 'false').strip().lower() in {
+    'true',
+    '1',
+    'yes',
+}
 AI_LOCAL_ONLY = os.environ.get(
     'AI_LOCAL_ONLY',
     'true',

@@ -48,6 +48,33 @@ describe('API authentication interceptor', () => {
   afterEach(() => {
     api.defaults.adapter = originalAdapter
     clearAuthTokens()
+    vi.unstubAllEnvs()
+  })
+
+  it('renders without an API URL and rejects API requests with a clear message', async () => {
+    vi.stubEnv('VITE_API_BASE_URL', '')
+    vi.resetModules()
+
+    const { default: unconfiguredApi } = await import('./api.js')
+
+    expect(unconfiguredApi.defaults.baseURL).toBeUndefined()
+    await expect(unconfiguredApi.get('/health/')).rejects.toMatchObject({
+      code: 'ERR_BACKEND_NOT_CONFIGURED',
+      message: expect.stringContaining('Backend not connected yet'),
+    })
+
+    vi.unstubAllEnvs()
+    vi.resetModules()
+  })
+
+  it('replaces browser network errors with an understandable backend message', async () => {
+    api.defaults.adapter = async () => {
+      throw new AxiosError('Network Error', AxiosError.ERR_NETWORK)
+    }
+
+    await expect(api.get('/health/')).rejects.toMatchObject({
+      message: expect.stringContaining('Could not connect to the CareerPilot API'),
+    })
   })
 
   it('restores a browser-reloaded session by refreshing and retrying the user request', async () => {

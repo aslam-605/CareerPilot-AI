@@ -2,7 +2,7 @@
 
 CareerPilot AI is a full-stack career management application for building resumes, tracking job applications, preparing for interviews and organizing profile information.
 
-> Deployment status: **Not yet deployed.** Vercel, Render, managed MySQL and a public AI demo environment are planned; no public deployment links are available yet.
+> Deployment status: **Not yet deployed.** Vercel, Render and managed MySQL are planned; no public deployment links are available yet. The deterministic AI demo mode is implemented but has not been deployed.
 
 ## Main features
 
@@ -47,13 +47,14 @@ CareerPilot AI is a full-stack career management application for building resume
 - Existing LM Studio and Ollama provider abstraction
 - Centralized provider configuration
 - Local-only development mode
-- A safe public Portfolio Demo Mode is planned but not implemented yet
+- Deterministic, clearly labelled sample responses in `AI_DEMO_MODE`
+- Demo responses do not contact AI services or save synthetic outputs as user data
 
 ## Architecture
 
 The React frontend communicates with the Django REST API through Axios. Django manages authentication, profile and application data, resume generation, job services and AI provider integration. The application uses MySQL as the structured source of truth.
 
-Local development AI requests may use LM Studio or Ollama. Public deployment will not require a laptop-hosted model. Cloud AI is disabled unless explicitly configured and enabled.
+Local development AI requests may use LM Studio or Ollama. Production settings enable deterministic demo mode and disable local and cloud providers. Demo responses are synthetic samples, not live model output, and are not saved to resumes, profile memory, or progress history.
 
 ## Project structure
 
@@ -136,6 +137,7 @@ Key Django variables include:
 - `MYSQL_HOST`
 - `MYSQL_PORT`
 - `AI_PROVIDER`
+- `AI_DEMO_MODE`
 - `AI_LOCAL_ONLY`
 - `AI_CLOUD_ENABLED`
 
@@ -178,32 +180,31 @@ node --check chrome-extension/popup/popup.js
 - LM Studio and Ollama are development/local providers and may not be reachable from a public hosting platform.
 - Live local-model availability depends on the local computer running the provider.
 - Cloud AI remains disabled unless explicitly enabled and configured.
-- The public Portfolio Demo Mode is planned; it is not implemented in the current repository.
-- Demo mode must use clearly labelled synthetic responses and must not mutate real user records.
+- `AI_DEMO_MODE` uses static fictional examples; it does not provide personalized or live AI analysis.
+- Demo sample suggestions, interview scores, ATS results, and roadmaps are read-only and are not persisted.
 - Live response quality and factual grounding require ongoing evaluation and manual review.
 
 ## Deployment status
 
-Deployment configuration is not currently complete.
+Deployment configuration has been prepared, but the application has not been
+deployed. Production services, environment variables, database resources and
+domain settings still need to be configured and verified.
 
 The intended target architecture is:
 
 - Frontend: Vercel
 - Backend: Render
 - Database: Managed MySQL
-- AI: Safe, clearly labelled Portfolio Demo Mode
+- AI: Implemented deterministic Portfolio Demo Mode (not deployed)
 
 No deployment has been performed, and no public URLs or screenshots are claimed.
 
 ## Future improvements
 
-- Implement and test public Portfolio Demo Mode
-- Add production-safe Django and static-file configuration
-- Add managed MySQL and TLS configuration
-- Add Vercel SPA routing configuration
-- Add Render deployment configuration
+- Evaluate the demo experience and clearly distinguish future live AI from sample output
+- Provision and verify the separate managed MySQL database and production domains
+- Complete and validate the first Vercel and Render deployments
 - Improve public onboarding and portfolio presentation
 - Expand ATS and job-matching evaluation
-- Add safer and more extensible provider selection
 - Expand Chrome extension support and public configuration
-- Add object storage only when persistent user file uploads are introduced
+- Add object storage only if persistent user file uploads are introduced

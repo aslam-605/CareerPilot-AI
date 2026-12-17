@@ -39,6 +39,26 @@ describe('AI memory API service', () => {
     expect(api.get).toHaveBeenCalledWith('/ai-memory/')
   })
 
+  it('preserves the demo mode label without marking approved context as sample output', async () => {
+    api.get.mockResolvedValue({
+      data: {
+        success: true,
+        ai_mode: 'demo',
+        message: 'Context.',
+        data: {
+          metadata: { approval_status: 'approved' },
+          sections: { skills: [] },
+        },
+      },
+    })
+
+    const context = await getAIProfileContext()
+
+    expect(context.ai_mode).toBe('demo')
+    expect(context.response_type).toBeUndefined()
+    expect(context.metadata.approval_status).toBe('approved')
+  })
+
   it('rejects malformed backend envelopes instead of treating them as successful data', async () => {
     api.get.mockResolvedValue({
       data: { success: false, message: 'Unexpected response.' },

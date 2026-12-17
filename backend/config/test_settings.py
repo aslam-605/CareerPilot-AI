@@ -6,3 +6,5 @@ DATABASES = {
         'NAME': ':memory:',
     }
 }
+
+AI_DEMO_MODE = False

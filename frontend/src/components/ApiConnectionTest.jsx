@@ -1,12 +1,22 @@
 import { useEffect, useState } from 'react'
 import { isAxiosError } from 'axios'
 
-import api from '../services/api.js'
+import api, {
+  BACKEND_NOT_CONNECTED_MESSAGE,
+  isApiConfigured,
+} from '../services/api.js'
 
-function ApiConnectionTest({ compact = false }) {
-  const [result, setResult] = useState({ status: 'checking', version: null })
+function ApiConnectionTest({ compact = false, configured = isApiConfigured }) {
+  const [result, setResult] = useState(() => configured
+    ? { status: 'checking', version: null }
+    : {
+        status: 'not-configured',
+        message: BACKEND_NOT_CONNECTED_MESSAGE,
+      })
 
   useEffect(() => {
+    if (!configured) return undefined
+
     const controller = new AbortController()
 
     api
@@ -26,23 +36,23 @@ function ApiConnectionTest({ compact = false }) {
         if (isAxiosError(error) && error.code === 'ERR_CANCELED') {
           return
         }
-        if (!isAxiosError(error)) {
-          throw error
-        }
 
         setResult({
           status: 'disconnected',
-          message: 'Unable to reach the API. Confirm the Django server is running.',
+          message: isAxiosError(error)
+            ? 'Unable to reach the API. Confirm the Django server is running.'
+            : error.message || 'Unable to reach the API.',
         })
       })
 
     return () => controller.abort()
-  }, [])
+  }, [configured])
 
   const statusText = {
     checking: 'Checking API',
     connected: 'Connected',
     disconnected: 'Disconnected',
+    'not-configured': 'Backend not connected yet',
   }[result.status]
 
   const detail =
@@ -50,6 +60,8 @@ function ApiConnectionTest({ compact = false }) {
       ? `API ${result.version}`
       : result.status === 'checking'
         ? 'Waiting for a response'
+        : result.status === 'not-configured'
+          ? 'The public site is available; sign-in and data features need the backend.'
         : compact
           ? 'API unavailable'
           : result.message
@@ -59,6 +71,7 @@ function ApiConnectionTest({ compact = false }) {
       className={`api-health api-health--${result.status}${compact ? ' api-health--compact' : ''}`}
       role="status"
       aria-live="polite"
+      aria-label={statusText}
     >
       <span className="api-health__indicator" aria-hidden="true" />
       <span className="api-health__copy">

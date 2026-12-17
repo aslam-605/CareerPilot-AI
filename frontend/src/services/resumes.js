@@ -266,6 +266,9 @@ export function getResumeErrorMessage(error) {
     const details = flattenErrorDetails(payload.error?.details)
     return details ? `${payload.message} ${details}` : payload.message
   }
+  if (error?.code === 'ERR_BACKEND_NOT_CONFIGURED') {
+    return error.message
+  }
   if (!error?.response) {
     if (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT') {
       return 'The server took too long to respond. Please try again.'

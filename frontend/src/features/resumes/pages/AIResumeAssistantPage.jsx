@@ -3,6 +3,7 @@ import '../resumeStudio.css'
 
 import PageHeader from '../../../components/ui/PageHeader.jsx'
 import { getResumes } from '../../../services/resumes.js'
+import { isDemoAIResponse } from '../../../services/aiMode.js'
 import {
   acceptAllTailoringSuggestions,
   acceptTailoringSuggestion,
@@ -92,6 +93,7 @@ function AIResumeAssistantPage() {
   }
 
   async function decideSuggestion(suggestion, action) {
+    if (isDemoAIResponse(suggestions)) return
     setBusy(`suggestion-${suggestion.id}`)
     setError('')
     setNotice('')
@@ -111,7 +113,7 @@ function AIResumeAssistantPage() {
   }
 
   async function acceptAll() {
-    if (!analysis) return
+    if (!analysis || isDemoAIResponse(suggestions)) return
     setBusy('accept-all')
     setError('')
     setNotice('')
@@ -130,6 +132,8 @@ function AIResumeAssistantPage() {
   }
 
   const match = analysis?.match_result
+  const demoAnalysis = isDemoAIResponse(analysis)
+  const demoSuggestions = isDemoAIResponse(suggestions)
 
   return (
     <div className="ai-assistant-page">
@@ -205,6 +209,12 @@ function AIResumeAssistantPage() {
               </div>
             ) : (
               <>
+                {demoAnalysis && (
+                  <div className="alert alert-warning" role="note">
+                    <strong>Demo sample.</strong> This fictional ATS result was not calculated
+                    from your resume or the job description you entered.
+                  </div>
+                )}
                 <section className="workspace-panel ai-assistant-panel">
                   <div className="d-flex justify-content-between align-items-start gap-3">
                     <div>
@@ -254,7 +264,9 @@ function AIResumeAssistantPage() {
                   <section className="workspace-panel ai-assistant-panel mt-4">
                     <div className="d-flex justify-content-between align-items-center gap-3">
                       <h2>Before and after review</h2>
-                      {suggestions.some((item) => item.status === 'pending') && (
+                      {demoSuggestions ? (
+                        <span className="badge text-bg-warning">Sample only · read-only</span>
+                      ) : suggestions.some((item) => item.status === 'pending') && (
                         <button
                           className="btn btn-primary btn-sm"
                           disabled={busy === 'accept-all'}
@@ -277,7 +289,11 @@ function AIResumeAssistantPage() {
                           <p>{formatValue(suggestion.proposed_value)}</p>
                           <small>{suggestion.rationale}</small>
                         </div>
-                        {suggestion.status === 'pending' ? (
+                        {demoSuggestions ? (
+                          <p className="small text-warning-emphasis mb-0">
+                            Sample suggestion cannot be accepted, saved or added to resume history.
+                          </p>
+                        ) : suggestion.status === 'pending' ? (
                           <div className="d-flex gap-2">
                             <button
                               className="btn btn-primary btn-sm"

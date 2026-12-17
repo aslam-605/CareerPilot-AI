@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 
 import EmptyState from '../../../components/ui/EmptyState.jsx'
 import PageHeader from '../../../components/ui/PageHeader.jsx'
+import { isAIDemoMode } from '../../../services/aiMode.js'
 import {
   acceptSuggestion,
   getAIProfileContext,
@@ -379,6 +380,11 @@ function AIMemoryPage() {
   const isContextEmpty = context && factCount === 0
   const synced = status?.sync_status === 'synced' && status?.needs_refresh === false
   const statusFailed = status?.sync_status === 'failed'
+  const demoMode =
+    isAIDemoMode(context) ||
+    isAIDemoMode(status) ||
+    isAIDemoMode(history) ||
+    isAIDemoMode(suggestions)
   const statusPending = status?.sync_status === 'pending' || status?.needs_refresh
   const statusIcon = synced
     ? 'bi-check2-circle'
@@ -434,6 +440,12 @@ function AIMemoryPage() {
         <div className="alert alert-success" role="status" aria-live="polite">
           <i className="bi bi-check-circle me-2" aria-hidden="true" />
           {notice}
+        </div>
+      )}
+      {demoMode && (
+        <div className="alert alert-info" role="note">
+          Demo AI responses are fictional examples and are not added to approved memory. The
+          profile facts shown below remain your actual saved information.
         </div>
       )}
 

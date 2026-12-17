@@ -1,3 +1,4 @@
+from django.conf import settings
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
@@ -16,8 +17,11 @@ class MemoryAPIView(APIView):
     permission_classes = [IsAuthenticated]
 
     def success(self, data, message):
+        response_data = {'success': True, 'message': message, 'data': data}
+        if settings.AI_DEMO_MODE:
+            response_data['ai_mode'] = 'demo'
         return Response(
-            {'success': True, 'message': message, 'data': data},
+            response_data,
         )
 
 

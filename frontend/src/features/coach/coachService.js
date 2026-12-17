@@ -1,4 +1,5 @@
 import api from '../../services/api.js'
+import { attachAIModeMetadata } from '../../services/aiMode.js'
 
 const timeout = { timeout: 125000 }
 
@@ -7,7 +8,7 @@ function unwrap(response, name) {
   if (payload?.success !== true || !Object.prototype.hasOwnProperty.call(payload, 'data')) {
     throw new Error(`The career coach returned an unexpected ${name} response.`)
   }
-  return payload.data
+  return attachAIModeMetadata(payload.data, payload)
 }
 
 export async function getCoachOverview() {

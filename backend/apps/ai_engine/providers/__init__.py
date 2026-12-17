@@ -13,9 +13,13 @@ from .base import (
 from .ollama import OllamaChatProvider
 from .lmstudio import LMStudioChatProvider
 from .openai_compatible import OpenAICompatibleChatProvider
+from .demo import DemoChatProvider
 
 
 def get_chat_provider():
+    if settings.AI_DEMO_MODE:
+        return DemoChatProvider()
+
     provider = settings.AI_PROVIDER
 
     if settings.AI_LOCAL_ONLY and provider in {'cloud', 'openai_compatible', 'gemini'}:

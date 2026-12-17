@@ -1,5 +1,6 @@
 import json
 
+from django.conf import settings
 from rest_framework import serializers
 
 from ..prompts.bullets import BULLET_REWRITE, GRAMMAR_IMPROVEMENT
@@ -9,6 +10,7 @@ from ..prompts.safety import SYSTEM_INSTRUCTIONS
 from ..prompts.skills import SKILL_SUGGESTIONS
 from ..prompts.summary import SUMMARY_GENERATION, SUMMARY_IMPROVEMENT
 from ..providers import AIProviderInvalidResponse, get_chat_provider
+from ..providers.demo import DemoChatProvider
 from ..providers.base import ProviderResult
 from .factual_grounding import find_unsupported_claims
 from ..serializers import (
@@ -112,8 +114,20 @@ def _generate(feature, payload, provider=None):
             'content': json.dumps(payload, ensure_ascii=False, separators=(',', ':')),
         },
     ]
-    selected_provider = provider or get_chat_provider()
-    provider_result = selected_provider.generate(messages)
+    selected_provider = (
+        get_chat_provider()
+        if settings.AI_DEMO_MODE
+        else provider or get_chat_provider()
+    )
+    if isinstance(selected_provider, DemoChatProvider):
+        demo_feature = (
+            'resume.assistant'
+            if 'target' in payload
+            else f'resume.{feature}'
+        )
+        provider_result = selected_provider.generate_for(demo_feature)
+    else:
+        provider_result = selected_provider.generate(messages)
     if isinstance(provider_result, str):
         provider_name = getattr(selected_provider, 'provider_name', '')
         model_name = getattr(selected_provider, 'model', '')
@@ -166,6 +180,8 @@ def _validate_review_targets(resume, findings):
 
 
 def run_resume_ai_feature(user, resume, feature, request_data, provider=None):
+    if settings.AI_DEMO_MODE:
+        return _generate(feature, {}, provider=provider)
     payload = _feature_payload(user, resume, feature, request_data)
     output, provider_result = _generate(feature, payload, provider=provider)
     if feature == 'suggest_skills':
@@ -209,6 +225,25 @@ def run_resume_ai_feature(user, resume, feature, request_data, provider=None):
 
 
 def create_resume_suggestion(user, resume, request_data, provider=None):
+    if settings.AI_DEMO_MODE:
+        demo_result = get_chat_provider().generate_for('resume.assistant')
+        try:
+            demo_data = json.loads(demo_result.text)
+        except (TypeError, json.JSONDecodeError):
+            raise AIProviderInvalidResponse(provider_result=demo_result) from None
+        validated = ResumeAssistantOutputSerializer(data=demo_data)
+        try:
+            validated.is_valid(raise_exception=True)
+        except serializers.ValidationError:
+            raise AIProviderInvalidResponse(provider_result=demo_result) from None
+        return {
+            'section': 'professional_summary',
+            'field_name': 'professional_summary',
+            'record_id': None,
+            'source_text': 'Fictional sample: Entry-level software developer.',
+            **validated.validated_data,
+        }, demo_result
+
     section = request_data['section']
     record_id = request_data.get('record_id')
     if section == 'professional_summary':

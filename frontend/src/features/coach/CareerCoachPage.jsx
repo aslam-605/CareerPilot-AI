@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import './coach.css'
 import PageHeader from '../../components/ui/PageHeader.jsx'
 import { getResumes } from '../../services/resumes.js'
+import { isDemoAIResponse } from '../../services/aiMode.js'
 import {
   askCareerCoach,
   completeInterview,
@@ -40,6 +41,7 @@ function CareerCoachPage() {
   const [busy, setBusy] = useState('')
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [demoMode, setDemoMode] = useState(false)
 
   useEffect(() => {
     let active = true
@@ -73,6 +75,7 @@ function CareerCoachPage() {
     try {
       const result = await askCareerCoach(question, resumeId)
       setGuidance(result.answer)
+      setDemoMode(isDemoAIResponse(result))
     } catch (requestError) {
       setError(requestError.response?.data?.message || requestError.message)
     } finally {
@@ -85,13 +88,15 @@ function CareerCoachPage() {
     setBusy('questions')
     setError('')
     try {
-      setQuestionSet(await generateInterviewQuestions({
+      const result = await generateInterviewQuestions({
         target_role: targetRole,
         company,
         interview_type: interviewType,
         difficulty,
         ...(resumeId ? { resume_id: Number(resumeId) } : {}),
-      }))
+      })
+      setQuestionSet(result)
+      setDemoMode(isDemoAIResponse(result))
     } catch (requestError) {
       setError(requestError.response?.data?.message || requestError.message)
     } finally {
@@ -104,7 +109,9 @@ function CareerCoachPage() {
     setBusy('interview')
     setError('')
     try {
-      setSession(await startMockInterview(questionSet.id))
+      const result = await startMockInterview(questionSet.id)
+      setSession(result)
+      setDemoMode(isDemoAIResponse(result))
       setEvaluation(null)
       setAnswer('')
     } catch (requestError) {
@@ -123,6 +130,7 @@ function CareerCoachPage() {
       const result = await submitInterviewAnswer(session.id, answer)
       setEvaluation(result.response)
       setSession(result.session)
+      setDemoMode(isDemoAIResponse(result))
       setAnswer('')
     } catch (requestError) {
       setError(requestError.response?.data?.message || requestError.message)
@@ -135,9 +143,15 @@ function CareerCoachPage() {
     if (!session) return
     setBusy('complete')
     try {
-      setSession(await completeInterview(session.id))
-      setNotice('Mock interview completed.')
-      setHistory(await getInterviewHistory())
+      const result = await completeInterview(session.id)
+      setSession(result)
+      setDemoMode(isDemoAIResponse(result))
+      if (isDemoAIResponse(result)) {
+        setNotice('Sample interview complete. No score or history was saved.')
+      } else {
+        setNotice('Mock interview completed.')
+        setHistory(await getInterviewHistory())
+      }
     } catch (requestError) {
       setError(requestError.response?.data?.message || requestError.message)
     } finally {
@@ -151,6 +165,7 @@ function CareerCoachPage() {
     setBusy('roadmap')
     try {
       const roadmap = await generateLearningRoadmap(targetRole)
+      setDemoMode(isDemoAIResponse(roadmap))
       setRoadmaps((current) => [roadmap, ...current])
     } catch (requestError) {
       setError(requestError.response?.data?.message || requestError.message)
@@ -160,6 +175,7 @@ function CareerCoachPage() {
   }
 
   async function handleProgress(roadmap, index, status) {
+    if (isDemoAIResponse(roadmap)) return
     try {
       const updated = await updateLearningProgress(roadmap.id, index, status)
       setRoadmaps((current) => current.map((item) => item.id === updated.id ? updated : item))
@@ -173,7 +189,9 @@ function CareerCoachPage() {
     if (!applicationQuestion.trim()) return
     setBusy('application-answer')
     try {
-      setApplicationAnswer(await generateApplicationAnswer(applicationQuestion, resumeId))
+      const result = await generateApplicationAnswer(applicationQuestion, resumeId)
+      setApplicationAnswer(result)
+      setDemoMode(isDemoAIResponse(result))
     } catch (requestError) {
       setError(requestError.response?.data?.message || requestError.message)
     } finally {
@@ -196,6 +214,12 @@ function CareerCoachPage() {
 
       {error && <div className="alert alert-danger" role="alert">{error}</div>}
       {notice && <div className="alert alert-success" role="status">{notice}</div>}
+      {demoMode && (
+        <div className="alert alert-warning" role="note">
+          <strong>Demo sample mode.</strong> Generated examples are fictional, are not based on
+          your profile or answers, and are not saved as career or interview progress.
+        </div>
+      )}
 
       {loading ? (
         <div className="workspace-panel resume-loading" role="status">Loading career coaching…</div>
@@ -338,6 +362,7 @@ function CareerCoachPage() {
                           <p>{item.why}</p>
                           <select
                             className="form-select form-select-sm"
+                            disabled={isDemoAIResponse(roadmap)}
                             value={item.status}
                             onChange={(event) => handleProgress(roadmap, index, event.target.value)}
                           >

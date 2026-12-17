@@ -20,6 +20,7 @@ from .providers import (
     AIProviderError,
     get_chat_provider,
 )
+from .providers.demo import DEMO_TIMESTAMP
 from .serializers import (
     ResumeAIBaseRequestSerializer,
     ResumeBulletRewriteRequestSerializer,
@@ -69,6 +70,30 @@ from .services.career_coaching import (
 
 
 logger = logging.getLogger(__name__)
+
+
+def demo_success(data, message):
+    return Response({
+        'success': True,
+        'mode': 'demo',
+        'response_type': 'sample',
+        'message': message,
+        'data': data,
+    })
+
+
+def demo_action_blocked():
+    return Response(
+        {
+            'success': False,
+            'message': (
+                'Sample demo output cannot be accepted, saved or recorded as '
+                'real user data.'
+            ),
+            'error': {'code': 'demo_sample_read_only'},
+        },
+        status=409,
+    )
 
 
 class AIRequestThrottle(UserRateThrottle):
@@ -135,14 +160,15 @@ class ResumeAIFeatureView(APIView):
                 request_data,
             )
         except AIProviderError as exc:
-            record_ai_usage(
-                user=request.user,
-                resume=resume,
-                feature=self.feature,
-                started_at=started_at,
-                provider_result=exc.provider_result,
-                error=exc,
-            )
+            if not settings.AI_DEMO_MODE:
+                record_ai_usage(
+                    user=request.user,
+                    resume=resume,
+                    feature=self.feature,
+                    started_at=started_at,
+                    provider_result=exc.provider_result,
+                    error=exc,
+                )
             logger.warning(
                 'Resume AI feature failed (feature=%s, code=%s).',
                 self.feature,
@@ -155,6 +181,11 @@ class ResumeAIFeatureView(APIView):
                     'error': {'code': exc.code},
                 },
                 status=exc.http_status,
+            )
+        if settings.AI_DEMO_MODE:
+            return demo_success(
+                output,
+                'Sample response only; it is not based on your saved information.',
             )
         record_ai_usage(
             user=request.user,
@@ -227,6 +258,15 @@ class JobDescriptionAnalysisView(APIView):
             ).first()
             if resume is None:
                 raise NotFound('The resume was not found.')
+        if settings.AI_DEMO_MODE:
+            if len(serializer.validated_data['job_description'].strip()) < 30:
+                raise serializers.ValidationError(
+                    {'job_description': 'Enter at least 30 characters of job description text.'}
+                )
+            return demo_success(
+                get_chat_provider().sample_for('ats.analysis'),
+                'Sample ATS analysis only; the entered job description and resume were not analyzed or saved.',
+            )
         analysis = analyze_job_description(
             request.user,
             resume,
@@ -263,6 +303,13 @@ class TailoringSuggestionListView(APIView):
         if resume is None:
             raise NotFound('The resume was not found.')
         analysis_id = request.data.get('analysis_id')
+        if settings.AI_DEMO_MODE:
+            if str(analysis_id) != '0':
+                raise NotFound('The sample job analysis was not found.')
+            return demo_success(
+                get_chat_provider().sample_for('resume.tailoring_suggestions'),
+                'Sample tailoring suggestions only; they cannot be accepted or saved.',
+            )
         analysis = JobDescriptionAnalysis.objects.filter(
             pk=analysis_id,
             user=request.user,
@@ -283,6 +330,8 @@ class TailoringSuggestionActionView(APIView):
     accept = False
 
     def post(self, request, suggestion_id):
+        if settings.AI_DEMO_MODE:
+            return demo_action_blocked()
         suggestion = TailoringSuggestion.objects.filter(
             pk=suggestion_id,
             user=request.user,
@@ -317,6 +366,8 @@ class AcceptAllTailoringSuggestionsView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, resume_id):
+        if settings.AI_DEMO_MODE:
+            return demo_action_blocked()
         resume = Resume.objects.filter(pk=resume_id, user=request.user).first()
         if resume is None:
             raise NotFound('The resume was not found.')
@@ -398,6 +449,18 @@ class CareerGuidanceView(APIView):
             ).first()
             if resume is None:
                 raise NotFound('The resume was not found.')
+        if settings.AI_DEMO_MODE:
+            data = get_chat_provider().sample_for('career_guidance')
+            return demo_success(
+                {
+                    'id': 0,
+                    'question': 'Sample prompt: What can I practice next?',
+                    'answer': data['answer'],
+                    'context_snapshot': {},
+                    'created_at': DEMO_TIMESTAMP,
+                },
+                'Sample career guidance only; it was not personalized or saved.',
+            )
         session = create_guidance(
             request.user,
             serializer.validated_data['question'],
@@ -436,6 +499,14 @@ class InterviewQuestionSetView(APIView):
             ).first()
             if resume is None:
                 raise NotFound('The resume was not found.')
+        if settings.AI_DEMO_MODE:
+            data = get_chat_provider().sample_for('interview.question_set')
+            data['interview_type'] = serializer.validated_data['interview_type']
+            data['difficulty'] = serializer.validated_data['difficulty']
+            return demo_success(
+                data,
+                'Sample interview questions only; no question set or interview history was saved.',
+            )
         question_set = generate_question_set(
             request.user,
             resume,
@@ -464,6 +535,13 @@ class StartMockInterviewView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, question_set_id):
+        if settings.AI_DEMO_MODE:
+            if question_set_id != 0:
+                raise NotFound('The sample interview question set was not found.')
+            return demo_success(
+                get_chat_provider().sample_for('interview.session'),
+                'Sample interview session only; no interview progress was recorded.',
+            )
         question_set = InterviewQuestionSet.objects.filter(
             pk=question_set_id,
             user=request.user,
@@ -482,6 +560,18 @@ class SubmitInterviewAnswerView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, session_id):
+        if settings.AI_DEMO_MODE:
+            if session_id != 0:
+                raise NotFound('The sample interview session was not found.')
+            serializer = SubmitInterviewAnswerSerializer(data=request.data)
+            serializer.is_valid(raise_exception=True)
+            return demo_success(
+                {
+                    'response': get_chat_provider().sample_for('interview.answer'),
+                    'session': get_chat_provider().sample_for('interview.session'),
+                },
+                'Sample evaluation only; your answer was not evaluated or saved.',
+            )
         session = InterviewSession.objects.filter(
             pk=session_id,
             user=request.user,
@@ -518,6 +608,13 @@ class CompleteInterviewView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request, session_id):
+        if settings.AI_DEMO_MODE:
+            if session_id != 0:
+                raise NotFound('The sample interview session was not found.')
+            return demo_success(
+                get_chat_provider().sample_for('interview.completed'),
+                'Sample interview report only; no score or history was saved.',
+            )
         session = InterviewSession.objects.filter(
             pk=session_id,
             user=request.user,
@@ -558,6 +655,11 @@ class LearningRoadmapView(APIView):
     def post(self, request):
         serializer = LearningRoadmapRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if settings.AI_DEMO_MODE:
+            return demo_success(
+                get_chat_provider().sample_for('learning.roadmap'),
+                'Sample learning roadmap only; progress is not saved.',
+            )
         roadmap = generate_roadmap(request.user, serializer.validated_data['target_role'])
         return Response({
             'success': True,
@@ -570,6 +672,8 @@ class LearningProgressView(APIView):
     permission_classes = [IsAuthenticated]
 
     def patch(self, request, roadmap_id):
+        if settings.AI_DEMO_MODE and roadmap_id == 0:
+            return demo_action_blocked()
         roadmap = LearningRoadmap.objects.filter(
             pk=roadmap_id,
             user=request.user,
@@ -606,6 +710,11 @@ class ApplicationQuestionView(APIView):
             user = session.user
         serializer = ApplicationQuestionSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        if settings.AI_DEMO_MODE:
+            return demo_success(
+                get_chat_provider().sample_for('application_question_assistance'),
+                'Sample application answer only; it is not based on your profile or resume.',
+            )
         resume = None
         if serializer.validated_data.get('resume_id'):
             resume = Resume.objects.filter(
@@ -631,6 +740,20 @@ class AIHealthView(APIView):
     permission_classes = [IsAuthenticated]
 
     def get(self, request):
+        if settings.AI_DEMO_MODE:
+            return demo_success(
+                {
+                    'configured': True,
+                    'status': 'demo',
+                    'provider': 'demo',
+                    'model': 'static sample responses',
+                    'reachable': False,
+                    'model_available': True,
+                    'local_only': True,
+                    'last_successful_connection': None,
+                },
+                'Deterministic demo mode is active; no AI provider is contacted.',
+            )
         try:
             provider = get_chat_provider()
         except AIProviderConfigurationError:

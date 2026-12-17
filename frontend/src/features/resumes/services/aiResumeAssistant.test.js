@@ -43,6 +43,24 @@ describe('AI resume assistant service', () => {
     )
   })
 
+  it('preserves the demo label without changing the structured response keys', async () => {
+    api.post.mockResolvedValue({
+      data: {
+        success: true,
+        mode: 'demo',
+        response_type: 'sample',
+        message: 'Sample only.',
+        data: suggestion,
+      },
+    })
+
+    const result = await requestResumeAI('8', 'improve-summary')
+
+    expect(result.mode).toBe('demo')
+    expect(result.response_type).toBe('sample')
+    expect(Object.keys(result)).toEqual(Object.keys(suggestion))
+  })
+
   it('rejects unknown feature names and malformed response envelopes', async () => {
     await expect(requestResumeAI('8', 'unknown')).rejects.toThrow(
       'Unknown resume AI feature.',

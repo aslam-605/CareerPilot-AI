@@ -1,4 +1,5 @@
 import api from '../../../services/api.js'
+import { attachAIModeMetadata } from '../../../services/aiMode.js'
 
 const MEMORY_PATH = '/ai-memory/'
 
@@ -10,7 +11,7 @@ function unwrap(response, resourceName) {
   ) {
     throw new Error(`The AI memory service returned an unexpected ${resourceName} response.`)
   }
-  return payload.data
+  return attachAIModeMetadata(payload.data, payload)
 }
 
 function assertObject(value, resourceName) {
@@ -118,6 +119,9 @@ export function getMemoryErrorMessage(error) {
   if (payload?.message) {
     const details = flattenErrorDetails(payload.error?.details)
     return details ? `${payload.message} ${details}` : payload.message
+  }
+  if (error?.code === 'ERR_BACKEND_NOT_CONFIGURED') {
+    return error.message
   }
   if (!error?.response) {
     if (error?.code === 'ECONNABORTED' || error?.code === 'ETIMEDOUT') {

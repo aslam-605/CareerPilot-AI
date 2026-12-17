@@ -1,6 +1,7 @@
 import logging
 import time
 
+from django.conf import settings
 from django.db import transaction
 from django.utils import timezone
 from django.http import HttpResponse
@@ -157,14 +158,15 @@ class ResumeViewSet(APIEnvelopeMixin, viewsets.ModelViewSet):
                 serializer.validated_data,
             )
         except AIProviderError as exc:
-            record_ai_usage(
-                user=request.user,
-                resume=resume,
-                feature='improve_summary',
-                started_at=started_at,
-                provider_result=exc.provider_result,
-                error=exc,
-            )
+            if not settings.AI_DEMO_MODE:
+                record_ai_usage(
+                    user=request.user,
+                    resume=resume,
+                    feature='improve_summary',
+                    started_at=started_at,
+                    provider_result=exc.provider_result,
+                    error=exc,
+                )
             logger.warning('Resume assistant provider failure (%s).', exc.code)
             return Response(
                 {
@@ -174,6 +176,17 @@ class ResumeViewSet(APIEnvelopeMixin, viewsets.ModelViewSet):
                 },
                 status=exc.http_status,
             )
+        if settings.AI_DEMO_MODE:
+            return Response({
+                'success': True,
+                'mode': 'demo',
+                'response_type': 'sample',
+                'message': (
+                    'Sample resume assistant response; it was not based on '
+                    'or saved to your resume.'
+                ),
+                'data': suggestion,
+            })
         record_ai_usage(
             user=request.user,
             resume=resume,

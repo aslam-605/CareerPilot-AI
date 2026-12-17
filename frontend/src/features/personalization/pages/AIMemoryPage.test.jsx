@@ -140,6 +140,17 @@ describe('AI memory dashboard', () => {
     expect(screen.getAllByRole('link', { name: /edit profile/i }).length).toBeGreaterThan(0)
   })
 
+  it('labels demo mode without presenting sample responses as approved profile facts', async () => {
+    resolvePageData({
+      profileContext: { ...context, ai_mode: 'demo' },
+    })
+    renderPage()
+
+    expect(await screen.findByText(/Demo AI responses are fictional examples/)).toBeTruthy()
+    expect(screen.getByText('Taylor Example')).toBeTruthy()
+    expect(screen.getByText('Python')).toBeTruthy()
+  })
+
   it('shows an explicit empty-context state without inventing profile facts', async () => {
     resolvePageData({
       profileContext: {

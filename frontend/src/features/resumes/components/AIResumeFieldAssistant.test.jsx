@@ -87,6 +87,33 @@ describe('AI resume field assistant', () => {
     expect(onApply).not.toHaveBeenCalled()
   })
 
+  it('labels demo samples and prevents applying them to the editor', async () => {
+    const onApply = vi.fn()
+    requestResumeAI.mockResolvedValueOnce({
+      ...result,
+      mode: 'demo',
+      response_type: 'sample',
+    })
+    render(
+      <AIResumeFieldAssistant
+        mode="improve-summary"
+        onApply={onApply}
+        resumeId="8"
+        sourceText="Private resume content."
+        target={{ section: 'professional_summary', field_name: 'professional_summary' }}
+      />,
+    )
+
+    fireEvent.click(screen.getByRole('button', { name: 'Improve summary' }))
+
+    expect(await screen.findByText(/Demo sample/)).toBeTruthy()
+    expect(screen.getByText('Your resume text was not used.')).toBeTruthy()
+    expect(screen.getByLabelText('Edit suggestion before applying').disabled).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Accept into editor draft' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Dismiss sample' })).toBeTruthy()
+    expect(onApply).not.toHaveBeenCalled()
+  })
+
   it('displays provider errors and prevents duplicate in-flight requests', async () => {
     let resolveRequest
     requestResumeAI.mockReturnValueOnce(

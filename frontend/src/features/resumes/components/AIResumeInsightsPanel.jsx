@@ -5,6 +5,7 @@ import {
   getResumeAssistantErrorMessage,
   requestResumeAI,
 } from '../services/aiResumeAssistant.js'
+import { isDemoAIResponse } from '../../../services/aiMode.js'
 
 function AIResumeInsightsPanel({ resumeId, disabled, onApplyFinding }) {
   const [busyAction, setBusyAction] = useState('')
@@ -92,7 +93,9 @@ function AIResumeInsightsPanel({ resumeId, disabled, onApplyFinding }) {
       <p className="small" aria-live="polite">
         Provider status:{' '}
         {providerHealth
-          ? `${providerHealth.status.replaceAll('_', ' ')} (${providerHealth.provider})${providerHealth.local_only ? ' · Local-only mode' : ''}`
+          ? providerHealth.mode === 'demo'
+            ? 'Demo mode · Static sample responses only'
+            : `${providerHealth.status.replaceAll('_', ' ')} (${providerHealth.provider})${providerHealth.local_only ? ' · Local-only mode' : ''}`
           : healthError || 'checking…'}
       </p>
       {providerHealth?.last_successful_connection && (
@@ -123,6 +126,11 @@ function AIResumeInsightsPanel({ resumeId, disabled, onApplyFinding }) {
 
       {skills && (
         <div className="mt-4">
+          {isDemoAIResponse(skills) && (
+            <div className="alert alert-warning py-2" role="note">
+              Demo sample only. These fictional skills are not based on or added to your resume.
+            </div>
+          )}
           <h4 className="h5">Technical skills</h4>
           <p>
             Existing skills: {skills.existing_skills.length
@@ -150,13 +158,18 @@ function AIResumeInsightsPanel({ resumeId, disabled, onApplyFinding }) {
 
       {review && (
         <div className="mt-4">
+          {isDemoAIResponse(review) && (
+            <div className="alert alert-warning py-2" role="note">
+              Demo sample only. The fictional findings are not based on or applied to your resume.
+            </div>
+          )}
           <h4 className="h5">Review findings</h4>
           {review.findings.length === 0 ? (
             <p className="text-muted">No improvement findings were returned.</p>
           ) : (
             <div className="d-grid gap-3">
               {review.findings.map((finding, index) => {
-                const canApply =
+                const canApply = !isDemoAIResponse(review) && (
                   (finding.section === 'professional_summary' &&
                     finding.field_name === 'professional_summary' &&
                     finding.record_id === null) ||
@@ -165,7 +178,7 @@ function AIResumeInsightsPanel({ resumeId, disabled, onApplyFinding }) {
                     Number.isInteger(finding.record_id)) ||
                   (finding.section === 'projects' &&
                     finding.field_name === 'description' &&
-                    Number.isInteger(finding.record_id))
+                    Number.isInteger(finding.record_id)))
                 return (
                   <article className="border rounded p-3" key={`${finding.section}-${finding.record_id}-${index}`}>
                     <div className="d-flex justify-content-between gap-2">
@@ -227,7 +240,9 @@ function AIResumeInsightsPanel({ resumeId, disabled, onApplyFinding }) {
                       </div>
                     ) : (
                       <p className="small text-muted mb-0">
-                        Review this finding and update the corresponding section manually.
+                        {isDemoAIResponse(review)
+                          ? 'Sample findings cannot be applied to your resume.'
+                          : 'Review this finding and update the corresponding section manually.'}
                       </p>
                     )}
                   </article>

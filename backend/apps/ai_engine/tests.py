@@ -12,6 +12,7 @@ from django.urls import reverse
 from rest_framework.test import APITestCase
 
 from apps.resumes.models import Resume, ResumeExperience, ResumeProject
+from apps.profiles.models import UserProfile
 
 from .providers import (
     AIProviderConfigurationError,
@@ -20,6 +21,7 @@ from .providers import (
     AIProviderUnavailable,
     get_chat_provider,
 )
+from .providers.demo import DEMO_MODEL, DemoChatProvider
 from .providers.base import (
     AIModelUnavailable,
     AIProviderBusy,
@@ -30,7 +32,14 @@ from .providers.base import (
 from .providers.ollama import OllamaChatProvider
 from .providers.lmstudio import LMStudioChatProvider
 from .models import (
+    AIUsageRecord,
+    CareerCoachingSession,
+    InterviewQuestionSet,
+    InterviewResponse,
+    InterviewSession,
     JobDescriptionAnalysis,
+    LearningRoadmap,
+    TailoringSuggestion,
     TailoringSuggestionStatus,
 )
 
@@ -1761,6 +1770,312 @@ class CareerCoachAPITests(APITestCase):
         self.assertNotIn('React', answer)
         self.assertNotIn('authentication', answer)
         self.assertNotIn('50 users', answer)
+
+
+@override_settings(
+    AI_DEMO_MODE=True,
+    AI_PROVIDER='cloud',
+    AI_LOCAL_ONLY=False,
+    AI_CLOUD_ENABLED=True,
+    AI_CLOUD_BASE_URL='https://provider.invalid/v1',
+    AI_CLOUD_MODEL='must-not-be-selected',
+    AI_CLOUD_API_KEY='test-only-not-a-real-key',
+)
+class DemoModeAPITests(APITestCase):
+    def setUp(self):
+        cache.clear()
+        self.user = User.objects.create_user(
+            email='demo-owner@example.com',
+            password='Secure-Demo-Password-984!',
+        )
+        self.resume = Resume.objects.create(
+            user=self.user,
+            title='Private Real Resume',
+            full_name='Private Real Candidate',
+            professional_summary='Private summary never used by demo output.',
+        )
+        self.experience = ResumeExperience.objects.create(
+            resume=self.resume,
+            company='Private Real Employer',
+            job_title='Private Real Role',
+            responsibilities='Private responsibilities.',
+        )
+        self.project = ResumeProject.objects.create(
+            resume=self.resume,
+            project_name='Private Real Project',
+            description='Private project description.',
+            technologies=['PrivateTool'],
+        )
+        self.client.force_authenticate(self.user)
+        self.external_calls = []
+        for target in (
+            'apps.ai_engine.providers.base.urlopen',
+            'apps.ai_engine.providers.lmstudio.urlopen',
+            'apps.ai_engine.providers.ollama.urlopen',
+        ):
+            patcher = patch(target)
+            self.external_calls.append(patcher.start())
+            self.addCleanup(patcher.stop)
+
+    def assert_sample_response(self, response):
+        self.assertEqual(response.status_code, 200, response.data)
+        self.assertTrue(response.data['success'])
+        self.assertEqual(response.data['mode'], 'demo')
+        self.assertEqual(response.data['response_type'], 'sample')
+
+    def assert_no_provider_calls(self):
+        for provider_call in self.external_calls:
+            provider_call.assert_not_called()
+
+    def post_resume_feature(self, name, data=None):
+        return self.client.post(
+            reverse(name),
+            {'resume_id': self.resume.pk, **(data or {})},
+            format='json',
+        )
+
+    def test_demo_provider_precedes_cloud_configuration_and_is_deterministic(self):
+        provider = get_chat_provider()
+
+        self.assertIsInstance(provider, DemoChatProvider)
+        self.assertEqual(provider.provider_name, 'demo')
+        self.assertEqual(provider.model, DEMO_MODEL)
+        first = provider.generate_for('career_guidance')
+        second = provider.generate_for('career_guidance')
+        self.assertEqual(first, second)
+        self.assertEqual(json.loads(first.text)['answer'], json.loads(second.text)['answer'])
+        self.assert_no_provider_calls()
+
+    def test_all_resume_ai_features_return_samples_without_usage_or_resume_changes(self):
+        requests = (
+            ('ai-resume-generate-summary', {}),
+            ('ai-resume-improve-summary', {'source_text': 'Private source text.'}),
+            (
+                'ai-resume-rewrite-bullets',
+                {
+                    'section': 'experience',
+                    'field_name': 'responsibilities',
+                    'record_id': self.experience.pk,
+                    'source_text': 'Private responsibilities.',
+                },
+            ),
+            ('ai-resume-improve-grammar', {'source_text': 'Private source text.'}),
+            (
+                'ai-resume-generate-project-description',
+                {
+                    'record_id': self.project.pk,
+                    'functionality': 'Private functionality input.',
+                },
+            ),
+            ('ai-resume-suggest-skills', {}),
+            ('ai-resume-review', {}),
+        )
+
+        for endpoint, data in requests:
+            with self.subTest(endpoint=endpoint):
+                response = self.post_resume_feature(endpoint, data)
+                self.assert_sample_response(response)
+                self.assertNotIn('Private Real Candidate', str(response.data))
+                self.assertNotIn('Private Real Employer', str(response.data))
+
+        self.resume.refresh_from_db()
+        self.assertEqual(
+            self.resume.professional_summary,
+            'Private summary never used by demo output.',
+        )
+        self.assertEqual(self.resume.versions.count(), 0)
+        self.assertEqual(AIUsageRecord.objects.filter(user=self.user).count(), 0)
+        self.assert_no_provider_calls()
+
+    def test_resume_assistant_returns_read_only_sample_without_saving_or_usage(self):
+        response = self.client.post(
+            reverse('resume-assistant-suggest', args=[self.resume.pk]),
+            {
+                'section': 'professional_summary',
+                'field_name': 'professional_summary',
+                'source_text': 'Private summary never used by demo output.',
+            },
+            format='json',
+        )
+
+        self.assert_sample_response(response)
+        self.assertNotIn('Private Real Candidate', str(response.data))
+        self.assertEqual(self.user.ai_usage_records.count(), 0)
+        self.resume.refresh_from_db()
+        self.assertEqual(
+            self.resume.professional_summary,
+            'Private summary never used by demo output.',
+        )
+        self.assertEqual(self.resume.versions.count(), 0)
+        self.assert_no_provider_calls()
+
+    def test_ats_and_tailoring_samples_are_not_persisted_or_accepted(self):
+        analysis = self.client.post(
+            reverse('ai-job-description-analyze'),
+            {
+                'resume_id': self.resume.pk,
+                'title': 'Private target role',
+                'company': 'Private target company',
+                'job_description': 'Private job description with enough text to validate.',
+            },
+            format='json',
+        )
+        self.assert_sample_response(analysis)
+        self.assertEqual(analysis.data['data']['id'], 0)
+        self.assertNotIn('Private target company', str(analysis.data))
+
+        suggestions = self.client.post(
+            reverse('ai-tailoring-suggestions', args=[self.resume.pk]),
+            {'analysis_id': 0},
+            format='json',
+        )
+        self.assert_sample_response(suggestions)
+        self.assertEqual(suggestions.data['data'][0]['id'], 0)
+        self.assertEqual(JobDescriptionAnalysis.objects.filter(user=self.user).count(), 0)
+        self.assertEqual(TailoringSuggestion.objects.filter(user=self.user).count(), 0)
+
+        accept = self.client.post(
+            reverse('ai-tailoring-suggestion-accept', args=[0]),
+            {},
+            format='json',
+        )
+        accept_all = self.client.post(
+            reverse('ai-tailoring-accept-all', args=[self.resume.pk]),
+            {'analysis_id': 0},
+            format='json',
+        )
+        self.assertEqual(accept.status_code, 409)
+        self.assertEqual(accept.data['error']['code'], 'demo_sample_read_only')
+        self.assertEqual(accept_all.status_code, 409)
+        self.resume.refresh_from_db()
+        self.assertEqual(self.resume.professional_summary, 'Private summary never used by demo output.')
+        self.assertEqual(self.resume.versions.count(), 0)
+        self.assert_no_provider_calls()
+
+    def test_coach_interview_roadmap_and_application_samples_do_not_record_progress(self):
+        guidance = self.client.post(
+            reverse('ai-coach-guidance'),
+            {'question': 'Private question about my career?', 'resume_id': self.resume.pk},
+            format='json',
+        )
+        questions = self.client.post(
+            reverse('ai-interview-questions'),
+            {
+                'target_role': 'Private target role',
+                'interview_type': 'technical',
+                'difficulty': 'beginner',
+                'resume_id': self.resume.pk,
+            },
+            format='json',
+        )
+        self.assert_sample_response(guidance)
+        self.assert_sample_response(questions)
+        self.assertEqual(guidance.data['data']['id'], 0)
+        self.assertEqual(questions.data['data']['id'], 0)
+        self.assertNotIn('Private Real Candidate', str(guidance.data))
+
+        started = self.client.post(
+            reverse('ai-interview-start', args=[0]),
+            {},
+            format='json',
+        )
+        answer = self.client.post(
+            reverse('ai-interview-answer', args=[0]),
+            {'answer': 'This private answer is not evaluated.'},
+            format='json',
+        )
+        completed = self.client.post(
+            reverse('ai-interview-complete', args=[0]),
+            {},
+            format='json',
+        )
+        self.assert_sample_response(started)
+        self.assert_sample_response(answer)
+        self.assert_sample_response(completed)
+        self.assertNotIn('This private answer is not evaluated.', str(answer.data))
+
+        roadmap = self.client.post(
+            reverse('ai-learning-roadmaps'),
+            {'target_role': 'Private target role'},
+            format='json',
+        )
+        progress = self.client.patch(
+            reverse('ai-learning-progress', args=[0]),
+            {'item_index': 0, 'status': 'completed'},
+            format='json',
+        )
+        self.assert_sample_response(roadmap)
+        self.assertEqual(roadmap.data['data']['id'], 0)
+        self.assertEqual(progress.status_code, 409)
+
+        application_answer = self.client.post(
+            reverse('ai-application-question'),
+            {
+                'question': 'Private application question?',
+                'resume_id': self.resume.pk,
+            },
+            format='json',
+        )
+        self.assert_sample_response(application_answer)
+        self.assertNotIn('Private application question', str(application_answer.data))
+
+        self.assertEqual(CareerCoachingSession.objects.filter(user=self.user).count(), 0)
+        self.assertEqual(InterviewQuestionSet.objects.filter(user=self.user).count(), 0)
+        self.assertEqual(InterviewSession.objects.filter(user=self.user).count(), 0)
+        self.assertEqual(InterviewResponse.objects.count(), 0)
+        self.assertEqual(LearningRoadmap.objects.filter(user=self.user).count(), 0)
+        self.assert_no_provider_calls()
+
+    def test_ai_health_and_memory_label_mode_without_adding_sample_facts(self):
+        profile = UserProfile.objects.create(
+            user=self.user,
+            full_name='Private Real Candidate',
+            professional_summary='Private approved profile summary.',
+        )
+        health = self.client.get(reverse('ai-health'))
+        context_before = self.client.get(reverse('ai-memory-context'))
+        generated = self.client.post(
+            reverse('ai-coach-guidance'),
+            {'question': 'What can I practice next?'},
+            format='json',
+        )
+        context_after = self.client.get(reverse('ai-memory-context'))
+        memory_suggestions = self.client.get(reverse('ai-memory-suggestions'))
+
+        self.assert_sample_response(health)
+        self.assertEqual(health.data['data']['status'], 'demo')
+        self.assertEqual(context_before.data['ai_mode'], 'demo')
+        self.assertEqual(context_after.data['ai_mode'], 'demo')
+        self.assert_sample_response(generated)
+        self.assertEqual(
+            context_before.data['data']['sections']['professional_summary'],
+            context_after.data['data']['sections']['professional_summary'],
+        )
+        self.assertEqual(context_after.data['data']['sections']['personal_information']['full_name'], profile.full_name)
+        self.assertEqual(memory_suggestions.data['data'], [])
+        self.assertEqual(
+            self.client.post(
+                reverse('ai-memory-suggestion-accept', args=[0]),
+                {},
+                format='json',
+            ).status_code,
+            404,
+        )
+        self.assert_no_provider_calls()
+
+    def test_demo_disabled_keeps_local_provider_selection(self):
+        with override_settings(
+            AI_DEMO_MODE=False,
+            AI_PROVIDER='lmstudio',
+            AI_LOCAL_ONLY=True,
+            AI_LM_STUDIO_BASE_URL='http://localhost:1235/v1',
+            AI_LM_STUDIO_MODEL='local-test-model',
+            AI_LM_STUDIO_TIMEOUT_SECONDS=5,
+            AI_LM_STUDIO_MAX_TOKENS=256,
+        ):
+            provider = get_chat_provider()
+
+        self.assertIsInstance(provider, LMStudioChatProvider)
 
     def test_coach_endpoints_require_authentication_and_isolate_users(self):
         self.client.force_authenticate(None)

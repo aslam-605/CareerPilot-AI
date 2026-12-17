@@ -1,4 +1,5 @@
 import api from '../../../services/api.js'
+import { attachAIModeMetadata } from '../../../services/aiMode.js'
 
 const ASSISTANT_TIMEOUT_MS = 125000
 
@@ -120,7 +121,7 @@ export async function requestResumeAI(resumeId, feature, request = {}) {
   ) {
     throw invalidResponse('The AI assistant returned an unexpected response.')
   }
-  return assertOutput(feature, payload.data)
+  return attachAIModeMetadata(assertOutput(feature, payload.data), payload)
 }
 
 export async function getAIProviderHealth() {
@@ -136,7 +137,7 @@ export async function getAIProviderHealth() {
   ) {
     throw invalidResponse('The AI provider status response was invalid.')
   }
-  return data
+  return attachAIModeMetadata(data, payload)
 }
 
 export function getResumeAssistantErrorMessage(error) {
